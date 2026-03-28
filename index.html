@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastro de Esperanza | Transparencia en tu Donación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Animación de pulso para el estado actual */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(13, 148, 136, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(13, 148, 136, 0); }
+        }
+        .status-current .icon-container {
+            animation: pulse-ring 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-gray-800 flex flex-col min-h-screen">
+
+    <!-- Navegación -->
+    <nav class="bg-white shadow-md w-full z-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa-solid fa-hands-holding-circle text-teal-600 text-3xl mr-2"></i>
+                    <span class="font-bold text-xl tracking-tight text-gray-900">RastroDe<span class="text-teal-600">Esperanza</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="#" class="text-gray-600 hover:text-teal-600 transition font-medium hidden sm:block">Inicio</a>
+                    <a href="#rastreo" class="text-gray-600 hover:text-teal-600 transition font-medium hidden sm:block">Rastrear Donación</a>
+                    <a href="#informe" class="text-gray-600 hover:text-teal-600 transition font-medium hidden sm:block">Informe Global</a>
+                    <button onclick="toggleModal('modal-donacion')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg font-medium transition shadow-sm">
+                        Donar Ahora
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sección Hero (Introducción al problema) -->
+    <section class="relative bg-gray-900 text-white py-24 sm:py-32 flex items-center justify-center text-center px-4" 
+             style="background-image: url('https://images.unsplash.com/photo-1542367592-8849eb950fd8?q=80&w=2000&auto=format&fit=crop'); background-size: cover; background-position: center; background-blend-mode: multiply;">
+        <div class="max-w-3xl mx-auto relative z-10">
+            <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight mb-6">Cada peso tiene un destino. Cada destino tiene un rostro.</h1>
+            <p class="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed">
+                Miles de personas viven en situación de calle enfrentando el frío, el hambre y la indiferencia. 
+                Sabemos que quieres ayudar, pero también sabemos que quieres la certeza de que tu ayuda llega a donde más se necesita. 
+                <br><br>
+                Aquí, la transparencia es nuestra prioridad. Creemos que una donación es como un "paquete de esperanza".
+            </p>
+            <a href="#rastreo" class="inline-flex items-center bg-white text-gray-900 font-bold px-6 py-3 rounded-full hover:bg-teal-50 transition shadow-lg">
+                <i class="fa-solid fa-magnifying-glass mr-2 text-teal-600"></i> Rastrear mi ayuda
+            </a>
+        </div>
+    </section>
+
+    <!-- Sección de Rastreo (Estilo Paquetería) -->
+    <section id="rastreo" class="py-16 px-4 flex-grow relative -mt-12">
+        <div class="max-w-4xl mx-auto">
+            <!-- Tarjeta de Búsqueda -->
+            <div class="bg-white rounded-2xl shadow-xl p-6 sm:p-10 mb-8 border border-gray-100">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Rastrea el impacto de tu donación</h2>
+                <p class="text-gray-500 mb-6">Ingresa el número de referencia (folio) que recibiste en tu correo al realizar tu aportación.</p>
+                
+                <form id="tracking-form" class="flex flex-col sm:flex-row gap-4">
+                    <div class="relative flex-grow">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-barcode text-gray-400"></i>
+                        </div>
+                        <input type="text" id="tracking-input" required placeholder="Ej. 0741D7CE" 
+                               class="w-full pl-10 pr-4 py-3 sm:py-4 rounded-lg border-2 border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition outline-none text-lg uppercase font-mono shadow-sm"
+                               value="0741D7CE">
+                    </div>
+                    <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 sm:py-4 px-8 rounded-lg shadow-md transition flex items-center justify-center w-full sm:w-auto text-lg">
+                        <span id="btn-text">Rastrear</span>
+                        <i id="btn-spinner" class="fa-solid fa-circle-notch fa-spin hidden ml-2"></i>
+                    </button>
+                </form>
+
+                <!-- Mensaje de error (oculto) -->
+                <div id="error-message" class="hidden mt-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm rounded">
+                    <i class="fa-solid fa-triangle-exclamation mr-2"></i> No se encontró ninguna donación con ese código. Intenta con códigos válidos del informe (ej. 0741D7CE).
+                </div>
+
+                <p class="text-xs text-gray-400 mt-3"><i class="fa-solid fa-circle-info mr-1"></i> Códigos de demostración del informe: 0741D7CE, 2B03DB12, CAF57358, 6C063EBA, 996D1CCA.</p>
+            </div>
+
+            <!-- Contenedor del Timeline (Oculto inicialmente) -->
+            <div id="timeline-result" class="bg-white rounded-2xl shadow-xl p-6 sm:p-10 border border-gray-100 hidden opacity-0 transition-opacity duration-500">
+                
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 pb-6 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-lg text-gray-500 font-medium">Folio de donación</h3>
+                        <p id="display-folio" class="text-2xl font-mono font-bold text-gray-900">0741D7CE</p>
+                    </div>
+                    <div class="mt-4 sm:mt-0 text-left sm:text-right">
+                        <span id="display-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-teal-100 text-teal-800">
+                            <i class="fa-solid fa-truck-fast mr-2"></i> En tránsito hacia su destino
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Timeline Vertical -->
+                <div class="relative pl-4 sm:pl-8 space-y-8" id="timeline-steps">
+                    <!-- Los pasos se inyectarán mediante JavaScript -->
+                </div>
+
+                <div class="mt-10 bg-slate-50 p-6 rounded-xl border border-slate-200 flex items-start">
+                    <div class="bg-teal-100 p-3 rounded-full mr-4 text-teal-600">
+                        <i class="fa-solid fa-heart"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-gray-800">El poder de tu transparencia</h4>
+                        <p class="text-sm text-gray-600 mt-1">Este rastreador asegura que cada centavo de tu aportación de <strong id="donacion-monto" class="text-teal-700">$100.00 USD</strong> se transforme en ayuda directa. ¡Gracias, <span id="donacion-nombre" class="font-semibold">Juan</span>!</p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Nueva Sección: Informe de Donaciones -->
+    <section id="informe" class="py-16 px-4 bg-white border-t border-gray-200">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-4">Informe de Donaciones Voluntarias</h2>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">Consulta el registro global de aportaciones y cómo se distribuyen los montos para maximizar nuestro impacto.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Tabla de donaciones -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden">
+                    <div class="bg-gray-50 px-6 py-4 border-b border-gray-100">
+                        <h3 class="font-bold text-gray-800"><i class="fa-solid fa-table-list mr-2 text-teal-600"></i> Tabla de Donaciones Registradas</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-500 text-sm uppercase tracking-wider">
+                                    <th class="px-6 py-3 font-medium">Tracking ID</th>
+                                    <th class="px-6 py-3 font-medium">Donante</th>
+                                    <th class="px-6 py-3 font-medium">Monto (USD)</th>
+                                    <th class="px-6 py-3 font-medium">Fecha</th>
+                                    <th class="px-6 py-3 font-medium">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm text-gray-700 divide-y divide-gray-100">
+                                <tr class="hover:bg-teal-50 transition">
+                                    <td class="px-6 py-4 font-mono font-bold text-teal-700">0741D7CE</td>
+                                    <td class="px-6 py-4">Juan Pérez</td>
+                                    <td class="px-6 py-4">$100.0</td>
+                                    <td class="px-6 py-4">2026-03-28 17:45:26</td>
+                                    <td class="px-6 py-4"><span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">Fondos Confirmados</span></td>
+                                </tr>
+                                <tr class="hover:bg-teal-50 transition">
+                                    <td class="px-6 py-4 font-mono font-bold text-teal-700">2B03DB12</td>
+                                    <td class="px-6 py-4">María García</td>
+                                    <td class="px-6 py-4">$250.5</td>
+                                    <td class="px-6 py-4">2026-03-28 17:45:26</td>
+                                    <td class="px-6 py-4"><span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-medium">Recibida y en Procesamiento</span></td>
+                                </tr>
+                                <tr class="hover:bg-teal-50 transition">
+                                    <td class="px-6 py-4 font-mono font-bold text-teal-700">CAF57358</td>
+                                    <td class="px-6 py-4">Carlos López</td>
+                                    <td class="px-6 py-4">$50.0</td>
+                                    <td class="px-6 py-4">2026-03-28 17:45:26</td>
+                                    <td class="px-6 py-4"><span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-medium">Recibida y en Procesamiento</span></td>
+                                </tr>
+                                <tr class="hover:bg-teal-50 transition">
+                                    <td class="px-6 py-4 font-mono font-bold text-teal-700">6C063EBA</td>
+                                    <td class="px-6 py-4">Ana Martínez</td>
+                                    <td class="px-6 py-4">$75.0</td>
+                                    <td class="px-6 py-4">2026-03-28 17:45:27</td>
+                                    <td class="px-6 py-4"><span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-medium">Recibida y en Procesamiento</span></td>
+                                </tr>
+                                <tr class="hover:bg-teal-50 transition">
+                                    <td class="px-6 py-4 font-mono font-bold text-teal-700">996D1CCA</td>
+                                    <td class="px-6 py-4">Nuevo Donante</td>
+                                    <td class="px-6 py-4">$150.0</td>
+                                    <td class="px-6 py-4">2026-03-28 18:00:53</td>
+                                    <td class="px-6 py-4"><span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-medium">Recibida y en Procesamiento</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Gráfica de Distribución -->
+                <div class="bg-white rounded-xl shadow-md border border-gray-100 p-6 flex flex-col">
+                    <h3 class="font-bold text-gray-800 mb-4"><i class="fa-solid fa-chart-bar mr-2 text-teal-600"></i> Distribución de Montos</h3>
+                    <div class="flex-grow flex items-center justify-center h-56 mt-4 mb-2 relative w-full">
+                        <canvas id="montosChart"></canvas>
+                    </div>
+                    <p class="text-xs text-center text-gray-500 mt-2">Frecuencia por rango de aportación (USD)</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 py-8 text-center mt-auto">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex items-center justify-center mb-4">
+                <i class="fa-solid fa-hands-holding-circle text-teal-500 text-2xl mr-2"></i>
+                <span class="font-bold text-lg text-white">RastroDeEsperanza</span>
+            </div>
+            <p class="text-sm">© 2026 Organización Transparencia Solidaria. Juntos cambiamos realidades.</p>
+        </div>
+    </footer>
+
+    <!-- Modal de Donación -->
+    <div id="modal-donacion" class="fixed inset-0 bg-gray-900 bg-opacity-60 flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300 backdrop-blur-sm px-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full transform scale-95 transition-transform duration-300 overflow-hidden">
+            <!-- Header del Modal -->
+            <div class="bg-teal-600 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold text-lg"><i class="fa-solid fa-heart-circle-check mr-2"></i> Realizar Donación</h3>
+                <button onclick="toggleModal('modal-donacion')" class="text-teal-100 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Contenido / Formulario -->
+            <div id="donacion-content" class="p-6 sm:p-8">
+                <p class="text-gray-600 text-sm mb-6">Tu aportación se convertirá directamente en ayuda. Te daremos un código de rastreo para que veas su impacto.</p>
+                
+                <form id="form-realizar-donacion">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="donante-nombre">
+                            Tu Nombre (o Anónimo)
+                        </label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-user text-gray-400"></i>
+                            </div>
+                            <input type="text" id="donante-nombre" required placeholder="Ej. Ana Martínez" 
+                                   class="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">
+                            Monto a donar (USD)
+                        </label>
+                        <div class="grid grid-cols-3 gap-3 mb-3">
+                            <button type="button" onclick="setMonto(50)" class="monto-btn border border-gray-300 rounded-lg py-2 text-gray-700 hover:bg-teal-50 hover:border-teal-500 transition focus:outline-none">$50</button>
+                            <button type="button" onclick="setMonto(100)" class="monto-btn border-2 border-teal-500 bg-teal-50 rounded-lg py-2 text-teal-700 font-bold transition focus:outline-none">$100</button>
+                            <button type="button" onclick="setMonto(250)" class="monto-btn border border-gray-300 rounded-lg py-2 text-gray-700 hover:bg-teal-50 hover:border-teal-500 transition focus:outline-none">$250</button>
+                        </div>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-dollar-sign text-gray-400"></i>
+                            </div>
+                            <input type="number" id="donante-monto" required min="1" step="1" value="100"
+                                   class="w-full pl-10 pr-3 py-2 rounded-lg border border-gray-300 focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none transition font-mono">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg shadow transition flex items-center justify-center">
+                        <span id="btn-donar-text">Completar Donación</span>
+                        <i id="btn-donar-spinner" class="fa-solid fa-circle-notch fa-spin hidden ml-2"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Pantalla de Éxito (Oculta inicialmente) -->
+            <div id="donacion-exito" class="p-6 sm:p-8 hidden text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-green-500 text-3xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h4 class="text-2xl font-bold text-gray-800 mb-2">¡Gracias por tu ayuda!</h4>
+                <p class="text-gray-600 mb-6">Tu donación ha sido procesada con éxito. Este es tu código único de transparencia:</p>
+                
+                <div class="bg-gray-100 p-4 rounded-lg mb-6 flex items-center justify-center border border-gray-200">
+                    <span id="nuevo-folio-texto" class="text-2xl font-mono font-bold text-teal-700 tracking-wider"></span>
+                </div>
+
+                <button onclick="rastrearNuevaDonacion()" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 px-4 rounded-lg shadow transition">
+                    <i class="fa-solid fa-magnifying-glass mr-2"></i> Rastrear mi donación ahora
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica de Rastreo -->
+    <script>
+        // Funciones Globales para el Modal
+        function toggleModal(modalID) {
+            const modal = document.getElementById(modalID);
+            const content = modal.querySelector('div');
+            
+            if (modal.classList.contains('hidden')) {
+                // Reiniciar modal al abrir
+                document.getElementById('donacion-content').classList.remove('hidden');
+                document.getElementById('donacion-exito').classList.add('hidden');
+                document.getElementById('donante-nombre').value = '';
+                
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    content.classList.remove('scale-95');
+                }, 10);
+            } else {
+                modal.classList.add('opacity-0');
+                content.classList.add('scale-95');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function setMonto(cantidad) {
+            document.getElementById('donante-monto').value = cantidad;
+            // Actualizar estilos de los botones
+            const btns = document.querySelectorAll('.monto-btn');
+            btns.forEach(btn => {
+                if(btn.textContent === `$${cantidad}`) {
+                    btn.className = 'monto-btn border-2 border-teal-500 bg-teal-50 rounded-lg py-2 text-teal-700 font-bold transition focus:outline-none';
+                } else {
+                    btn.className = 'monto-btn border border-gray-300 rounded-lg py-2 text-gray-700 hover:bg-teal-50 hover:border-teal-500 transition focus:outline-none';
+                }
+            });
+        }
+
+        let ultimoFolioGenerado = '';
+
+        function rastrearNuevaDonacion() {
+            toggleModal('modal-donacion');
+            const input = document.getElementById('tracking-input');
+            input.value = ultimoFolioGenerado;
+            
+            // Hacer scroll hacia la sección de rastreo
+            document.getElementById('rastreo').scrollIntoView({ behavior: 'smooth' });
+            
+            // Simular clic en el botón de rastreo
+            setTimeout(() => {
+                document.getElementById('tracking-form').dispatchEvent(new Event('submit'));
+            }, 500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('tracking-form');
+            const input = document.getElementById('tracking-input');
+            const resultContainer = document.getElementById('timeline-result');
+            const displayFolio = document.getElementById('display-folio');
+            const timelineStepsContainer = document.getElementById('timeline-steps');
+            const btnText = document.getElementById('btn-text');
+            const btnSpinner = document.getElementById('btn-spinner');
+            const errorMessage = document.getElementById('error-message');
+            const donacionMonto = document.getElementById('donacion-monto');
+            const donacionNombre = document.getElementById('donacion-nombre');
+            const displayStatusBadge = document.getElementById('display-status-badge');
+
+            // --- LÓGICA DE SIMULACIÓN DE DONACIÓN ---
+            const formDonacion = document.getElementById('form-realizar-donacion');
+            formDonacion.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const nombre = document.getElementById('donante-nombre').value.trim() || 'Donante Anónimo';
+                const monto = parseFloat(document.getElementById('donante-monto').value).toFixed(1);
+                
+                const btnText = document.getElementById('btn-donar-text');
+                const btnSpinner = document.getElementById('btn-donar-spinner');
+                
+                btnText.textContent = 'Procesando...';
+                btnSpinner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    // Generar un folio aleatorio estilo HEX de 8 caracteres
+                    ultimoFolioGenerado = Math.random().toString(16).substring(2, 10).toUpperCase();
+                    
+                    // Agregar a nuestra base de datos dinámica
+                    const fechaActual = new Date().toISOString().replace('T', ' ').substring(0, 19);
+                    donacionesDB[ultimoFolioGenerado] = {
+                        nombre: nombre,
+                        monto: monto,
+                        fecha: fechaActual,
+                        estado: "Recibida y en Procesamiento", // Estado inicial
+                        stepIndex: 0 // Apenas en el paso 0
+                    };
+
+                    // Cambiar UI a pantalla de éxito
+                    btnText.textContent = 'Completar Donación';
+                    btnSpinner.classList.add('hidden');
+                    
+                    document.getElementById('donacion-content').classList.add('hidden');
+                    document.getElementById('donacion-exito').classList.remove('hidden');
+                    document.getElementById('nuevo-folio-texto').textContent = ultimoFolioGenerado;
+
+                }, 1500); // 1.5s simulando el proceso de pago
+            });
+
+            // --- INICIALIZACIÓN DE LA GRÁFICA DE MONTOS ---
+            const ctxChart = document.getElementById('montosChart');
+            if (ctxChart) {
+                new Chart(ctxChart, {
+                    type: 'bar',
+                    data: {
+                        labels: ['$50-$99', '$100-$149', '$150-$199', '$200-$249', '$250+'],
+                        datasets: [{
+                            label: 'Frecuencia (Donaciones)',
+                            data: [2, 1, 1, 0, 1], // Datos extraídos del PDF
+                            backgroundColor: 'rgba(13, 148, 136, 0.8)', // teal-600
+                            borderColor: 'rgb(13, 148, 136)',
+                            borderWidth: 1,
+                            borderRadius: 4,
+                            hoverBackgroundColor: 'rgba(15, 118, 110, 0.9)' // teal-700
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1,
+                                    precision: 0
+                                },
+                                grid: {
+                                    color: '#f3f4f6'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: '#1f2937',
+                                padding: 10,
+                                cornerRadius: 8
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Base de datos integrada desde el informe_donaciones.pdf
+            const donacionesDB = {
+                "0741D7CE": { nombre: "Juan Pérez", monto: "100.0", fecha: "2026-03-28 17:45:26", estado: "Fondos Confirmados", stepIndex: 1 },
+                "2B03DB12": { nombre: "María García", monto: "250.5", fecha: "2026-03-28 17:45:26", estado: "Recibida y en Procesamiento", stepIndex: 0 },
+                "CAF57358": { nombre: "Carlos López", monto: "50.0", fecha: "2026-03-28 17:45:26", estado: "Recibida y en Procesamiento", stepIndex: 0 },
+                "6C063EBA": { nombre: "Ana Martínez", monto: "75.0", fecha: "2026-03-28 17:45:27", estado: "Recibida y en Procesamiento", stepIndex: 0 },
+                "996D1CCA": { nombre: "Nuevo Donante", monto: "150.0", fecha: "2026-03-28 18:00:53", estado: "Recibida y en Procesamiento", stepIndex: 0 }
+            };
+
+            // Plantilla de pasos de donación
+            const getSteps = (stepIndex, statusStr) => [
+                {
+                    title: "Donación Recibida",
+                    date: statusStr === "Recibida y en Procesamiento" ? "Recientemente" : "Completado",
+                    description: "Tu aportación económica fue recibida y confirmada en nuestra cuenta de fondos rotatorios.",
+                    icon: "fa-solid fa-wallet",
+                    status: stepIndex > 0 ? "done" : "current",
+                    location: "Sistema Central"
+                },
+                {
+                    title: "Conversión a Insumos",
+                    date: stepIndex > 0 ? "En proceso" : "Pendiente",
+                    description: "Tus fondos están siendo agrupados y utilizados para comprar despensas y cobijas.",
+                    icon: "fa-solid fa-basket-shopping",
+                    status: stepIndex > 1 ? "done" : (stepIndex === 1 ? "current" : "pending"),
+                    location: "Centro de Acopio Norte"
+                },
+                {
+                    title: "Asignación a Brigada",
+                    date: "Pendiente",
+                    description: "Los recursos serán asignados a la Brigada para su distribución.",
+                    icon: "fa-solid fa-people-group",
+                    status: "pending",
+                    location: "Almacén Principal"
+                },
+                {
+                    title: "Entrega Directa a Beneficiario",
+                    date: "Pendiente",
+                    description: "Los insumos serán entregados directamente en las manos de una persona en situación de calle.",
+                    icon: "fa-solid fa-hand-holding-heart",
+                    status: "pending",
+                    location: "Ruta Centro Histórico"
+                }
+            ];
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const code = input.value.trim().toUpperCase();
+                
+                if (!code) return;
+
+                // Ocultar mensajes previos
+                errorMessage.classList.add('hidden');
+                resultContainer.classList.add('hidden');
+                resultContainer.classList.remove('opacity-100');
+
+                const donacion = donacionesDB[code];
+
+                if (!donacion) {
+                    // Mostrar error si no existe
+                    errorMessage.classList.remove('hidden');
+                    return;
+                }
+
+                // UI de carga
+                btnText.textContent = 'Buscando...';
+                btnSpinner.classList.remove('hidden');
+
+                // Simular llamada a API (retraso de 1s)
+                setTimeout(() => {
+                    displayFolio.textContent = code;
+                    
+                    // Actualizar datos personalizados
+                    donacionMonto.textContent = `$${donacion.monto} USD`;
+                    donacionNombre.textContent = donacion.nombre;
+                    
+                    // Actualizar badge de estado superior
+                    if (donacion.estado === "Fondos Confirmados") {
+                        displayStatusBadge.innerHTML = '<i class="fa-solid fa-check-circle mr-2"></i> ' + donacion.estado;
+                        displayStatusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800";
+                    } else {
+                        displayStatusBadge.innerHTML = '<i class="fa-solid fa-arrows-rotate fa-spin mr-2"></i> ' + donacion.estado;
+                        displayStatusBadge.className = "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800";
+                    }
+
+                    renderTimeline(getSteps(donacion.stepIndex, donacion.estado));
+                    
+                    // Restaurar botón
+                    btnText.textContent = 'Rastrear';
+                    btnSpinner.classList.add('hidden');
+                    
+                    // Mostrar resultados con animación
+                    resultContainer.classList.remove('hidden');
+                    setTimeout(() => {
+                        resultContainer.classList.add('opacity-100');
+                    }, 50);
+
+                }, 1000);
+            });
+
+            function renderTimeline(steps) {
+                timelineStepsContainer.innerHTML = '';
+                
+                steps.forEach((step, index) => {
+                    const isLast = index === steps.length - 1;
+                    
+                    // Configuración de colores basados en el estado
+                    let dotColor = '';
+                    let dotIconColor = '';
+                    let lineColor = '';
+                    let textColor = '';
+                    let statusClass = '';
+
+                    if (step.status === 'done') {
+                        dotColor = 'bg-teal-600';
+                        dotIconColor = 'text-white';
+                        lineColor = 'bg-teal-600';
+                        textColor = 'text-gray-900';
+                    } else if (step.status === 'current') {
+                        dotColor = 'bg-teal-500 border-4 border-teal-100';
+                        dotIconColor = 'text-white';
+                        lineColor = 'bg-gray-200';
+                        textColor = 'text-teal-700';
+                        statusClass = 'status-current';
+                    } else { // pending
+                        dotColor = 'bg-gray-200';
+                        dotIconColor = 'text-gray-400';
+                        lineColor = 'bg-gray-200';
+                        textColor = 'text-gray-400';
+                    }
+
+                    const stepHtml = `
+                        <div class="relative flex items-start ${statusClass} group">
+                            <!-- Línea conectora -->
+                            ${!isLast ? `<div class="absolute left-5 sm:left-6 top-10 bottom-[-2rem] w-1 ${lineColor} rounded transition-colors duration-500"></div>` : ''}
+                            
+                            <!-- Punto del timeline -->
+                            <div class="relative z-10 flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full ${dotColor} flex items-center justify-center shadow-sm transition-all duration-300 icon-container mr-4 sm:mr-6">
+                                <i class="${step.icon} ${dotIconColor} text-sm sm:text-base"></i>
+                            </div>
+                            
+                            <!-- Contenido del paso -->
+                            <div class="flex-grow pb-8 pt-1 sm:pt-2">
+                                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-baseline mb-1">
+                                    <h4 class="text-lg font-bold ${textColor}">${step.title}</h4>
+                                    <span class="text-sm font-mono ${step.status === 'pending' ? 'text-gray-400' : 'text-teal-600'} flex items-center">
+                                        <i class="fa-regular fa-clock mr-1"></i> ${step.date}
+                                    </span>
+                                </div>
+                                <p class="${step.status === 'pending' ? 'text-gray-400' : 'text-gray-600'} mb-2 text-sm sm:text-base">${step.description}</p>
+                                <span class="inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded ${step.status === 'pending' ? 'bg-gray-100 text-gray-500' : 'bg-gray-100 text-gray-700'}">
+                                    <i class="fa-solid fa-location-dot mr-1"></i> ${step.location}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                    timelineStepsContainer.insertAdjacentHTML('beforeend', stepHtml);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
